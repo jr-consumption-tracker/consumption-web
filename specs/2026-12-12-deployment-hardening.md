@@ -26,9 +26,7 @@ comments in untouched code.
    `X-Frame-Options: DENY`. No CSP (needs separate analysis). `add_header` in a location replaces inherited
    headers, so the security headers are repeated per location via one `include`d snippet only if that stays
    simpler than repeating three lines.
-4. **Dockerfile cache**: copy `pnpm-lock.yaml` + `pnpm-workspace.yaml` first, `pnpm fetch` (BuildKit cache mount for
-   the store), then `COPY src/` and `pnpm install --frozen-lockfile --offline`. The dependency layer is then reused
-   until the lockfile changes.
+4. **Dockerfile cache**: BuildKit cache mount for the pnpm store on `pnpm install --frozen-lockfile`. A `pnpm fetch` + `--offline` split was tried and dropped: it breaks resolution of `babel-plugin-react-compiler` (reproduced locally).
 5. **Rollback**: new `.github/workflows/rollback.yml` (`workflow_dispatch`, input `image_tag`). Validates the
    format (`dev-<40 hex>`), checks the image exists in GHCR (`docker manifest inspect`), then runs the same script
    as item 2. Dev only, since prod does not exist yet.
@@ -37,7 +35,7 @@ comments in untouched code.
 
 - CI fails when `pnpm-lock.yaml` is out of date.
 - Two quick merges to `main` both end up in the gitops repo (second waits or rebases).
-- `docker build` works locally; a rebuild after a source-only change skips the install layer.
+- `docker build` works locally; a rebuild reuses the cached package store.
 - Built image serves `/healthz`, SPA fallback, `Cache-Control` as above (checked with `curl -I` against a local
   container).
 - Rollback workflow with an existing tag changes `newTag`; a non-existing tag fails before any commit.
