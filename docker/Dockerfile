@@ -2,8 +2,15 @@
 
 FROM node:24-alpine AS build
 WORKDIR /app
+RUN corepack enable
+
 COPY src/ .
-RUN corepack enable && pnpm install --frozen-lockfile
+
+# The store cache mount keeps downloaded packages between builds. Do not split
+# this into "pnpm fetch" + "pnpm install --offline": that breaks resolution of
+# babel-plugin-react-compiler (only an undeclared peer of @vitejs/plugin-react).
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile
 
 # Hodnoty nejsou tajne (relativni cesty, fungujici pro kterekoliv prostredi
 # za spolecnou domenou s API) - proto se pec do image pri buildu, misto
