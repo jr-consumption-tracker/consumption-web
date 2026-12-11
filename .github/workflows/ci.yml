@@ -78,13 +78,13 @@ jobs:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout kÃ³du
+      - name: Checkout kódu
         uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Test build produkÄnÃ­ho image
+      - name: Test build produkčního image
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -117,10 +117,10 @@ jobs:
       contents: read
       packages: write
     steps:
-      - name: Checkout kÃ³du
+      - name: Checkout kódu
         uses: actions/checkout@v4
 
-      - name: UrÄenÃ­ cÃ­lovÃ©ho prostÅ™edÃ­ a tagu image
+      - name: Určení cílového prostředí a tagu image
         id: meta
         run: |
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
@@ -144,7 +144,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build image (lokÃ¡lnÄ›, pro scan pÅ™ed pushem)
+      - name: Build image (lokálně, pro scan před pushem)
         uses: docker/build-push-action@v5
         with:
           context: .
