@@ -32,6 +32,9 @@ const buildSession = (accessToken: string): AuthSession => ({
   accessToken,
 });
 
+// The backend sends the current CSRF token as headers on every response.
+const csrfHeaders = { csrf_name: "X-CSRF", csrf_value: "csrf-token-1" };
+
 describe("refreshSession", () => {
   let setAccessToken: Mock;
   let logout: Mock;
@@ -51,7 +54,11 @@ describe("refreshSession", () => {
   it("testRefreshSessionConcurrentCallsCollapseIntoSingleRequestSuccess", async () => {
     const { refreshSession } = await import("../axiosMainApi");
     const session = buildSession("token-1");
-    let resolveRequest!: (value: { status: number; data: AuthSession }) => void;
+    let resolveRequest!: (value: {
+      status: number;
+      data: AuthSession;
+      headers: typeof csrfHeaders;
+    }) => void;
 
     mockedAxiosGet.mockReturnValueOnce(
       new Promise((resolve) => {
@@ -63,7 +70,11 @@ describe("refreshSession", () => {
     const call2 = refreshSession();
     const call3 = refreshSession();
 
-    resolveRequest({ status: HttpStatusCodes.OK, data: session });
+    resolveRequest({
+      status: HttpStatusCodes.OK,
+      data: session,
+      headers: csrfHeaders,
+    });
 
     const [result1, result2, result3] = await Promise.all([
       call1,
@@ -87,10 +98,12 @@ describe("refreshSession", () => {
     mockedAxiosGet.mockResolvedValueOnce({
       status: HttpStatusCodes.OK,
       data: firstSession,
+      headers: csrfHeaders,
     });
     mockedAxiosGet.mockResolvedValueOnce({
       status: HttpStatusCodes.OK,
       data: secondSession,
+      headers: csrfHeaders,
     });
 
     const firstResult = await refreshSession();
@@ -108,6 +121,7 @@ describe("refreshSession", () => {
     mockedAxiosGet.mockResolvedValueOnce({
       status: HttpStatusCodes.OK,
       data: session,
+      headers: csrfHeaders,
     });
 
     const result = await refreshSession();
@@ -117,12 +131,46 @@ describe("refreshSession", () => {
     expect(logout).not.toHaveBeenCalled();
   });
 
+  it("testRefreshSessionStoresCsrfTokenFromResponseHeaders", async () => {
+    const { refreshSession, axiosMainApi } = await import("../axiosMainApi");
+    let sentHeaders: Record<string, unknown> = {};
+
+    mockedAxiosGet.mockResolvedValueOnce({
+      status: HttpStatusCodes.OK,
+      data: buildSession("token-csrf"),
+      headers: csrfHeaders,
+    });
+
+    await refreshSession();
+    await axiosMainApi.post(
+      "web/auth/logout",
+      {},
+      {
+        adapter: async (config) => {
+          sentHeaders = config.headers.toJSON();
+
+          return {
+            data: {},
+            status: HttpStatusCodes.OK,
+            statusText: "OK",
+            headers: {},
+            config,
+          };
+        },
+      },
+    );
+
+    expect(sentHeaders["csrf_name"]).toBe(csrfHeaders.csrf_name);
+    expect(sentHeaders["csrf_value"]).toBe(csrfHeaders.csrf_value);
+  });
+
   it("testRefreshSessionNonOkResponseCallsLogout", async () => {
     const { refreshSession } = await import("../axiosMainApi");
 
     mockedAxiosGet.mockResolvedValueOnce({
       status: HttpStatusCodes.FORBIDDEN,
       data: null,
+      headers: csrfHeaders,
     });
 
     const result = await refreshSession();
@@ -159,6 +207,7 @@ describe("refreshSession", () => {
     mockedAxiosGet.mockResolvedValueOnce({
       status: HttpStatusCodes.OK,
       data: session,
+      headers: csrfHeaders,
     });
 
     const secondResult = await refreshSession();

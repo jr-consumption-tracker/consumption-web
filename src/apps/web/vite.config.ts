@@ -13,6 +13,11 @@ export default defineConfig((configEnv) => {
     string
   >;
   const isProduction = configEnv.mode === "production";
+  // e2e runs over plain HTTP so Playwright needs no dev certificates
+  const https =
+    configEnv.mode === "e2e"
+      ? undefined
+      : { key: "./certs/devcert.key", cert: "./certs/devcert.crt" };
 
   return {
     define: {
@@ -20,10 +25,7 @@ export default defineConfig((configEnv) => {
     },
     server: {
       port: 3002,
-      https: {
-        key: "./certs/devcert.key",
-        cert: "./certs/devcert.crt",
-      },
+      https,
       proxy: {
         "/api": {
           target: env.VITE_API_BASE_URL,
@@ -34,10 +36,7 @@ export default defineConfig((configEnv) => {
     },
     preview: {
       port: 3002,
-      https: {
-        key: "./certs/devcert.key",
-        cert: "./certs/devcert.crt",
-      },
+      https,
       proxy: {
         "/api": {
           target: env.VITE_API_BASE_URL,

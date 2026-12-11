@@ -17,4 +17,4 @@ Např. závislosti, poznámky pro testování, reference na issues apod.
 - [ ] Dodržel(a) jsem pravidla uvedená v [příspěvkovém průvodci](CONTRIBUTING.md).
 - [ ] Změny jsou přehledné a dobře zdokumentované.
 - [ ] Pokud je potřeba, přidal(a) jsem testy nebo aktualizoval(a) dokumentaci.
-- [ ] Testy prochází (`pnpm test`).
+- [ ] Testy prochází (`pnpm test:ci`, `pnpm test:e2e`).

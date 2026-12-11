@@ -5,8 +5,9 @@
     "build": "turbo run build",
     "dev": "turbo run dev",
     "lint": "turbo run lint",
-    "test": "echo \"No tests configured\"",
-    "test:ci": "echo \"No CI tests configured\"",
+    "test": "turbo run test",
+    "test:ci": "turbo run test:ci",
+    "test:e2e": "pnpm --filter web test:e2e",
     "test:coverage": "echo \"No coverage tests configured\"",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types"
@@ -18,6 +19,6 @@
   },
   "packageManager": "pnpm@11.9.0",
   "engines": {
-    "node": ">=18"
+    "node": ">=24 <25"
   }
 }
