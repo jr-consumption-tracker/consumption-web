@@ -2,8 +2,17 @@
 
 FROM node:24-alpine AS build
 WORKDIR /app
+RUN corepack enable
+
+# Dependencies first: these three files decide the dependency layer, so it is
+# reused until the lockfile changes (source-only commits skip the download).
+COPY src/package.json src/pnpm-lock.yaml src/pnpm-workspace.yaml ./
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm fetch
+
 COPY src/ .
-RUN corepack enable && pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
+    pnpm install --frozen-lockfile --offline
 
 # Hodnoty nejsou tajne (relativni cesty, fungujici pro kterekoliv prostredi
 # za spolecnou domenou s API) - proto se pec do image pri buildu, misto
