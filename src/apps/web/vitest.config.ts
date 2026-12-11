@@ -14,5 +14,10 @@ export default defineConfig({
     environment: "jsdom",
     globals: false,
     setupFiles: ["./vitest.setup.ts"],
+    // e2e/*.spec.ts belongs to Playwright
+    include: ["src/**/*.test.{ts,tsx}"],
+    env: { VITE_API_BASE_URL: "/api" },
+    // Node's experimental Web Storage global would shadow jsdom's localStorage
+    execArgv: ["--no-experimental-webstorage"],
   },
 });

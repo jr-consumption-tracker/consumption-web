@@ -6,6 +6,8 @@ src/**/node_modules
 src/.turbo
 src/coverage
 src/**/coverage
+src/**/playwright-report
+src/**/test-results
 src/jest-coverage
 src/**/jest-coverage
 src/.env

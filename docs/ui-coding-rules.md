@@ -1004,7 +1004,7 @@ import { DataGrid } from "@repo/components";
 
 ---
 
-_Pravidla pro stylování pomocí Tailwind CSS jsou v samostatném dokumentu: [`docs/tailwind-styling.md`](./tailwind-styling.md)_
+_Pravidla pro stylování pomocí Tailwind CSS jsou v samostatném dokumentu: [`docs/tailwind-styling-rules.md`](./tailwind-styling-rules.md)_
 
 ---
 

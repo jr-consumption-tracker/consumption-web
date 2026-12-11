@@ -19,11 +19,11 @@ jobs:
 
       - uses: pnpm/action-setup@v5
         with:
-          version: 10.33.0
+          package_json_file: src/package.json
 
       - uses: actions/setup-node@v6
         with:
-          node-version: 24
+          node-version-file: src/.nvmrc
           cache: "pnpm"
           cache-dependency-path: src/pnpm-lock.yaml
 
@@ -36,19 +36,55 @@ jobs:
       - run: pnpm build
       - run: pnpm test:ci
 
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: src/package.json
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: src/.nvmrc
+          cache: "pnpm"
+          cache-dependency-path: src/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: |
+          pnpm install --frozen-lockfile || pnpm install --no-frozen-lockfile
+
+      - name: Install Playwright browser
+        run: pnpm --filter web exec playwright install --with-deps chromium
+
+      - run: pnpm test:e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: src/apps/web/playwright-report
+          retention-days: 7
+
   docker-build-check:
     name: Docker Build Test
     needs: lint-and-test
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout kódu
+      - name: Checkout kÃ³du
         uses: actions/checkout@v4
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Test build produkčního image
+      - name: Test build produkÄnÃ­ho image
         uses: docker/build-push-action@v5
         with:
           context: .
@@ -70,7 +106,7 @@ jobs:
 
   build-and-push:
     name: Build & Push Image
-    needs: lint-and-test
+    needs: [lint-and-test, e2e]
     # kazdy push/merge do main (bez tagu) = dev deploy, vytvoreni
     # verzoveho tagu = prod deploy - zadna zvlastni develop vetev
     if: |
@@ -81,10 +117,10 @@ jobs:
       contents: read
       packages: write
     steps:
-      - name: Checkout kódu
+      - name: Checkout kÃ³du
         uses: actions/checkout@v4
 
-      - name: Určení cílového prostředí a tagu image
+      - name: UrÄenÃ­ cÃ­lovÃ©ho prostÅ™edÃ­ a tagu image
         id: meta
         run: |
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
@@ -108,7 +144,7 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
-      - name: Build image (lokálně, pro scan před pushem)
+      - name: Build image (lokÃ¡lnÄ›, pro scan pÅ™ed pushem)
         uses: docker/build-push-action@v5
         with:
           context: .

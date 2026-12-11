@@ -5,15 +5,18 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build": "pnpm build:ci",
     "build:development": "tsc -b && vite build --mode development",
     "build:test": "tsc -b && vite build --mode test",
     "build:production": "tsc -b && vite build --mode production",
     "build:ci": "tsc -b && vite build",
     "lint": "eslint . --max-warnings 0",
-    "check-types": "tsc --noEmit",
+    "check-types": "tsc -b",
     "preview:development": "vite preview --mode development",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:ci": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@heroui/react": "catalog:",
@@ -45,6 +48,7 @@
     "@fontsource/merriweather": "^5.2.11",
     "@fontsource/playfair-display": "^5.2.8",
     "@fontsource/poppins": "^5.2.7",
+    "@playwright/test": "^1.65.2",
     "@repo/eslint-config": "workspace:*",
     "@repo/styles": "workspace:*",
     "@repo/typescript-config": "workspace:*",
