@@ -32,7 +32,15 @@ export const captureCsrfToken = (headers: Record<string, unknown>) => {
   }
 };
 
+// axios ignores baseURL for absolute URLs, so such a request would leave our
+// API: it must not carry the access token, CSRF token or cookies.
+const ABSOLUTE_URL_REGEX = /^([a-z][a-z\d+\-.]*:)?\/\//i;
+
 axiosMainApi.interceptors.request.use((config) => {
+  if (config.url && ABSOLUTE_URL_REGEX.test(config.url)) {
+    return config;
+  }
+
   const authorizationHeader = config.headers?.["Authorization"];
   const authState = useAuthStore.getState();
   const accessToken = authState.session?.accessToken;
@@ -140,7 +148,14 @@ axiosMainApi.interceptors.response.use(
       useAuthStore.getState().logout();
     }
 
-    console.error("API error:", error);
+    // Never log the whole error: error.config holds the request body
+    // (passwords) and the Authorization header.
+    console.error(
+      "API error:",
+      error.response?.status,
+      originalRequest?.method,
+      originalRequest?.url,
+    );
 
     return Promise.reject(error);
   },

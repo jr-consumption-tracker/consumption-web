@@ -47,6 +47,7 @@ const errorResponse = (config: InternalAxiosRequestConfig, status: number) =>
 describe("axiosMainApi interceptors", () => {
   let logout: Mock;
   let setAccessToken: Mock;
+  let consoleErrorSpy: Mock;
 
   const loadApi = async (adapter: AxiosAdapter) => {
     const module = await import("../axiosMainApi");
@@ -65,7 +66,9 @@ describe("axiosMainApi interceptors", () => {
       setAccessToken,
     });
     mockedAxiosGet.mockReset();
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    consoleErrorSpy = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined) as unknown as Mock;
   });
 
   afterEach(() => {
@@ -145,4 +148,35 @@ describe("axiosMainApi interceptors", () => {
       expect(setAccessToken).toHaveBeenCalledWith("token-2");
     },
   );
+  it("testAbsoluteUrlRequestGetsNoAuthorizationOrCsrfHeaders", async () => {
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) =>
+      okResponse(config),
+    );
+    const { axiosMainApi, captureCsrfToken } = await loadApi(adapter);
+    captureCsrfToken({ csrf_name: "X-CSRF", csrf_value: "csrf-1" });
+
+    await axiosMainApi.post("https://other.example.com/collect", {});
+
+    const config = adapter.mock.calls[0][0];
+    expect(config.headers.get("Authorization")).toBeUndefined();
+    expect(config.headers.get("csrf_name")).toBeUndefined();
+    expect(config.withCredentials).toBeFalsy();
+  });
+
+  it("testApiErrorLogDoesNotContainRequestBody", async () => {
+    const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+      throw errorResponse(config, 400);
+    });
+    const { axiosMainApi } = await loadApi(adapter);
+
+    await expect(
+      axiosMainApi.post("/web/auth/login", { password: "secret-password" }),
+    ).rejects.toBeInstanceOf(AxiosError);
+
+    expect(consoleErrorSpy).toHaveBeenCalled();
+    expect(JSON.stringify(consoleErrorSpy.mock.calls)).not.toContain(
+      "secret-password",
+    );
+  });
+
 });
